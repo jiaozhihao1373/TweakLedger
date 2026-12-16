@@ -1,10 +1,12 @@
 # TweakLedger
 
-Find out what changed on a Windows 11 desktop. Keep the tweaks you like in a small text file and roll back individual settings, even if you used a different tool to make them.
+Taskbar previews pop up too quickly. You have an old Windows 11 registry backup, but all you want from it is the hover delay.
+
+TweakLedger reads the backup as text and compares it with your current settings. Pick `taskbar.hover` to restore just that value, or save the current delay in a small profile for another PC.
 
 [Download the portable ZIP](https://github.com/jiaozhihao1373/TweakLedger/releases/latest) · [简体中文](README.zh-CN.md) · [25 supported preferences](docs/settings.md) · [How to verify it](docs/validation.md)
 
-**One PowerShell script.** No modules to install, no administrator prompt, no downloads at runtime. TweakLedger reads a fixed set of current-user preferences. It can compare an old Regedit export without importing the file.
+The script runs offline under your own Windows account. It needs no extra PowerShell modules or administrator privileges. Only the [25 listed preferences](docs/settings.md) are in scope.
 
 ## Try the one-change example
 
@@ -20,7 +22,7 @@ Open PowerShell in the extracted folder. This example uses synthetic data and le
   13 items   /   1 different   /   12 same   /   0 skipped
 ```
 
-Suppose you like that longer hover delay. Save just the difference with `-SaveProfile .\hover.tlp` and the whole profile reads like this.
+To keep the longer delay, append `-SaveProfile .\hover.tlp` to the command above. The resulting file has two lines.
 
 ```ini
 [TweakLedger profile 1]

@@ -1,14 +1,16 @@
 # TweakLedger 微调簿
 
-用过几个 Windows 优化工具，想知道究竟改了哪一项？微调簿可以把旧的 `.reg` 备份与当前桌面对照，找出变化，单独还原，或把想保留的设置带到另一台电脑。
+鼠标移到任务栏图标上，窗口预览几乎立刻就弹出来了。手头有一份以前导出的注册表，能不能只恢复当时的悬停时间，保留现在的其他设置？
+
+用微调簿打开旧的 `.reg` 文件，选中 `taskbar.hover` 就能预览这项改动。也可以把现在的值单独存下来，换电脑时再用。整个过程不用导入整份注册表。
 
 [下载便携版](https://github.com/jiaozhihao1373/TweakLedger/releases/latest) · [English](README.md) · [25 项设置与文件格式](docs/settings.md) · [验证方法](docs/validation.md)
 
-**只需一个 PowerShell 脚本**。无需安装模块，无需管理员权限。脚本离线工作，关闭后没有后台进程。修改范围限于当前用户的桌面偏好。
+微调簿是一个离线运行的 PowerShell 脚本，只处理当前用户的桌面设置。用普通账号就能运行，不用装额外模块，退出后也没有进程留在后台。
 
 ## 第一次用
 
-在解压后的目录打开 PowerShell，先运行演示。也可双击 `Start.cmd` 打开本机菜单，按 **L** 切换语言。
+解压后在文件夹里打开 PowerShell，运行下面这条命令。双击 `Start.cmd` 会直接进入本机模式。两种模式都能按 **L** 切换语言。
 
 ```powershell
 .\TweakLedger.ps1 -Demo -Menu -Language zh
