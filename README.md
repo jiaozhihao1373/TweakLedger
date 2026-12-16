@@ -1,19 +1,17 @@
 # TweakLedger
 
-Taskbar previews pop up too quickly. You have an old Windows 11 registry backup, but all you want from it is the hover delay.
+[Download](https://github.com/jiaozhihao1373/TweakLedger/releases/latest) · [简体中文](README.zh-CN.md) · [Supported settings](docs/settings.md)
 
-TweakLedger reads the backup as text and compares it with your current settings. Pick `taskbar.hover` to restore just that value, or save the current delay in a small profile for another PC.
+Windows 11 stores the taskbar thumbnail delay and the Start button alignment under the same registry key. Import the whole key to restore the delay and you might move the Start button too.
 
-[Download the portable ZIP](https://github.com/jiaozhihao1373/TweakLedger/releases/latest) · [简体中文](README.zh-CN.md) · [25 supported preferences](docs/settings.md) · [How to verify it](docs/validation.md)
+TweakLedger is a PowerShell script that compares the values in a `.reg` backup with your current settings. It reads the file as text without importing it. You can restore one value or save the current one for another PC.
 
-The script runs offline under your own Windows account. It needs no extra PowerShell modules or administrator privileges. Only the [25 listed preferences](docs/settings.md) are in scope.
+## Try a comparison
 
-## Try the one-change example
-
-Open PowerShell in the extracted folder. This example uses synthetic data and leaves your Windows settings alone.
+Download the ZIP ending in `-portable.zip` from [Releases](https://github.com/jiaozhihao1373/TweakLedger/releases/latest). Extract it and open PowerShell in the folder containing `TweakLedger.ps1`.
 
 ```powershell
-.\TweakLedger.ps1 -Demo -Compare .\profiles\before.tls
+.\TweakLedger.ps1 -Demo -Compare .\profiles\before.tls -Language en
 ```
 
 ```text
@@ -22,61 +20,120 @@ Open PowerShell in the extracted folder. This example uses synthetic data and le
   13 items   /   1 different   /   12 same   /   0 skipped
 ```
 
-To keep the longer delay, append `-SaveProfile .\hover.tlp` to the command above. The resulting file has two lines.
+The backup is on the left, the simulated desktop on the right. Both use sample data. Only the hover delay changed, so the other 12 settings stay out of the way.
+
+## Use your own backup
+
+Open `Start.cmd` to work with your actual settings. Press **L** to switch languages. Choose **6** to save a snapshot first. Then choose **7**, drag your old `.reg` file into the window and press Enter.
+
+- To restore an old value, press **N** to select its row, then **R** to preview the restore. Press **A** and type `APPLY` to write it.
+- To keep a current value, press **N** to select its row and **S** to save a profile. Choose **5** to load that profile later.
+
+Saving the current delay from the example above gives you a two-line `.tlp` file.
 
 ```ini
 [TweakLedger profile 1]
 taskbar.hover=150ms
 ```
 
-Open the menu with `.\TweakLedger.ps1 -Menu` or `Start.cmd`. Add `-Demo` to the PowerShell command to practice applying and undoing changes in memory. Press **L** to switch languages.
+Use 64-bit Windows PowerShell 5.1 or PowerShell 7 on Windows 11 23H2 or later. The script runs offline under your regular account, without extra modules or administrator privileges. If Windows blocks the unsigned script, check your [execution policy](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies).
 
-To compare your own backup, press **7** and enter the path to a `.reg` or `.tls` file. Use **N** to pick specific differences, then **S** to save the current choices or **R** to preview restoring the old ones.
+## Undo two changes to the same setting
 
-## Use it on your PC
-
-Run in 64-bit Windows PowerShell 5.1 or PowerShell 7 on Windows 11 23H2 or newer. Use your regular account. Review the script before running it. If Windows blocks it, check your [execution policy](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies). The launcher leaves policy unchanged.
+Keep this demo menu open for the whole example. Its history disappears when you quit.
 
 ```powershell
-# Save the supported settings before changing your desktop
-.\TweakLedger.ps1 -Snapshot .\before.tls
-
-# Preview a preset or one preference
-.\TweakLedger.ps1 -Preset Lean
-.\TweakLedger.ps1 -Set 'explorer.extensions=show'
-
-# Only run after reviewing the preview
-.\TweakLedger.ps1 -Set 'explorer.extensions=show' -Apply
+.\TweakLedger.ps1 -Demo -Menu -Language en
 ```
 
-Only differences are written. A successful change prints a receipt ID. **Preview undo first** with `-Undo <id>`, then repeat with `-Apply`. Use `-Only taskbar.hover` to select an entry in a multi-setting receipt. `-History` lists the available IDs. `latest` selects the newest receipt with open entries, which may be an older operation if your last plan did nothing.
+The delay starts at 150 ms. Call the first receipt A and the second B. Press Enter after each input. The `A` key means “confirm” on any preview.
 
-| Task | Arguments after `.\TweakLedger.ps1` |
+| Step | Type in order | What you should see |
+| --- | --- | --- |
+| Set the delay to 300 ms (receipt A) | `4` → `15` → `300ms` → `A` → `APPLY` | 300 ms |
+| Set it back to 150 ms (receipt B) | `4` → `15` → `150ms` → `A` → `APPLY` | 150 ms |
+| Preview undo for A | `8` → `2` | `150ms  [newer]`. Press Enter to go back |
+| Undo B | `8` → `1` → `A` → `APPLY` | 300 ms |
+| Preview A again | `8` → `2` | `300ms → 150ms  [change]`. The delay is still 300 ms |
+| Undo A | `A` → `APPLY` | 150 ms. Press `Q` to quit |
+
+After the second edit the delay looks like the original, but B is still open. Undoing B brings back the 300 ms that A wrote. Only then can you undo A.
+
+History lists the newest receipt first. B stays in row 1 even after you undo it. Use the receipt ID to identify a change when more entries have shifted the row numbers.
+
+## Command reference
+
+Append these arguments to `.\TweakLedger.ps1`. Changes and undo requests show a preview until you add `-Apply`. Exports write a new file immediately and refuse to overwrite an existing one. Use `-WhatIf` to prevent both registry and file writes.
+
+| Task | Arguments |
 | --- | --- |
-| Inspect current values and choices | `-List` |
-| See the registry path and explanation | `-List -Only taskbar.hover -Json` |
-| Reduce tips and setup prompts | `-Preset Quiet` |
-| Preview an Explorer and taskbar setup | `-Preset Work` |
-| Reduce visual clutter and suggestions | `-Preset Lean` |
-| Customize a profile | `-Plan .\profiles\desk.tlp -Set 'taskbar.hover=300ms'` |
-| Preview two backups side by side | `-Compare .\before.tls -Against .\after.tls` |
-| Turn **current differences** into a profile | `-Compare .\before.tls -SaveProfile .\keep.tlp` |
-| Take **values from a Regedit export** | `-Plan .\old.reg -SaveProfile .\from-backup.tlp` |
-| Preview restoring just one old value | `-Restore .\before.tls -Only explorer.home` |
-| Copy explicit preferences to another PC | `-List -SaveProfile .\my-desk.tlp` |
+| List values and choices | `-List` |
+| Look up the registry path for the hover delay | `-List -Only taskbar.hover -Json` |
+| Save a snapshot | `-Snapshot .\before.tls` |
+| Compare two files | `-Compare .\before.tls -Against .\after.tls` |
+| Save the **current values** that changed | `-Compare .\old.reg -SaveProfile .\keep.tlp` |
+| Save the **old values** from the backup | `-Plan .\old.reg -SaveProfile .\previous.tlp` |
+| Restore only the hover delay | `-Restore .\old.reg -Only taskbar.hover` |
+| Find receipt IDs | `-History` |
+| Undo one entry (replace `<ID>` with the receipt ID) | `-Undo <ID> -Only taskbar.hover` |
+| Export your explicit preferences | `-List -SaveProfile .\my-desk.tlp` |
+| Adjust the sample profile | `-Plan .\profiles\desk.tlp -Set 'taskbar.hover=300ms'` |
+| Show file extensions | `-Set 'explorer.extensions=show'` |
 
-Profile and snapshot exports create new files. Existing files are never overwritten. Use `-WhatIf` to suppress file and registry writes. `-Json` emits a single result object for automation.
+Starting without a backup? Try `-Preset Work` for Explorer and taskbar settings or `-Preset Quiet` to cut down on Windows tips. `-Preset Lean` also hides taskbar badges and turns off transparency.
 
-## What undo protects
+## Share a Markdown table in an issue
 
-- The script records the original value **before each write** and verifies the result. If the value was absent (`unset`), undo removes only that value. An empty parent key may remain.
-- A later manual edit is preserved if it differs from the recorded target. A newer open receipt for the same setting takes priority. When edits leave exactly the same value, their origin is indistinguishable.
-- Receipts live in `%LOCALAPPDATA%\TweakLedger\history`. Keep them on the original account and PC. After an interrupted write, use `-History` and preview the receipt. An ordinary apply failure triggers a best-effort rollback. Windows registry writes are not a single atomic transaction.
-- `.reg` input is filtered text. An absent line never implies deletion. Check the coverage count. `.tls` snapshots explicitly record absent values. `.tlp` profiles contain only recognized choices. See [format and limits](docs/settings.md#files).
-- No app removals, policy overrides, service edits or forced Explorer restarts. Windows may ignore a value on a particular build or require a new sign-in. Read-back verifies stored values only.
+Run this in the script folder and paste the output into the GitHub issue editor. It lists only changed settings and counts the rest.
 
-## Check the project
+```powershell
+$files = @{ Compare = '.\profiles\before.tls' }
+$result = .\TweakLedger.ps1 -Demo @files -Json | ConvertFrom-Json
+if ($result.Mode -ne 'Compare') { throw 'Comparison failed' }
 
-Run `.\tests\Run.ps1` to exercise the menu, parser and rollback behavior, including writes to a private test hive. A separate [reproducible check](docs/validation.md#public-registry-files) reads 92 public Win11Debloat files as data. Of these, 18 contain at least one supported assignment.
+$changed = @($result.Rows | Where-Object Status -eq 'change')
+$same = @($result.Rows | Where-Object Status -eq 'same').Count
+$skipped = $result.Rows.Count - $same - $changed.Count
+$columns = if ($files.ContainsKey('Against')) { 'First | Second' } else { 'Backup | Current' }
 
-[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+"| Setting | $columns |"
+'| --- | --- | --- |'
+foreach ($row in $changed) {
+    "| $($row.Id) | $($row.Before) | $($row.After) |" -replace '(\d)ms\b', '$1 ms'
+}
+''
+"$same unchanged, $skipped skipped"
+```
+
+| Setting | Backup | Current |
+| --- | --- | --- |
+| taskbar.hover | 1 ms | 150 ms |
+
+12 unchanged, 0 skipped
+
+To compare two files, replace the first line with the following. The headings become **First** for `-Compare` and **Second** for `-Against`. Neither path appears in the table.
+
+```powershell
+$files = @{
+    Compare = '.\before.tls'
+    Against = '.\after.tls'
+}
+```
+
+To compare against your desktop, set only `Compare` and remove `-Demo`. Review the values before posting and keep your backup and receipts private. The skipped count covers rows in the comparison. Unrelated assignments in a `.reg` file fall outside that count.
+
+## What undo can recover
+
+TweakLedger handles [25 settings for the current user](docs/settings.md). It leaves apps, services and policies alone and never restarts Explorer. Some settings take effect after reopening an app or signing in again. Windows may ignore a stored value on some builds.
+
+Before writing a value, the script records what was there. It reads the value back after writing. If the value was absent (`unset`), undo removes just that value. An empty parent key may remain. A missing line in a `.reg` file tells us nothing about the original value. A `.tls` snapshot records absence explicitly. Unknown (`locked`) and unreadable values stay untouched.
+
+If you later change a value by hand, undo skips it when it differs from what TweakLedger wrote. Two identical writes leave no way to tell who made the last one from the value alone.
+
+Keep `%LOCALAPPDATA%\TweakLedger\history` on the original account and PC. The script tries to roll back a failed batch, but a power loss can leave it partly applied. Check `-History` and preview the receipt. `-Undo latest` selects the newest receipt with open entries. If your last command changed nothing, that can be an earlier batch.
+
+## Tests
+
+Run `.\tests\Run.ps1` for in-memory and private Windows registry tests. A separate [check of public registry files](docs/validation.md#public-registry-files) found at least one supported assignment in 18 of 92 Win11Debloat files.
+
+[File formats](docs/settings.md#files) · [Test methods](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

@@ -212,6 +212,11 @@ Windows Registry Editor Version 5.00
         $outFile=New-TrialName '.tlp'
         $report = & $script:EntryPoint -Demo -Compare $path -SaveProfile $outFile -Json | ConvertFrom-Json
         Assert-Equal $report.Rows.Count 13
+        $diff=@($report.Rows | Where-Object Status -eq change)
+        Assert-Equal $diff.Count 1
+        Assert-Equal $diff[0].Id 'taskbar.hover'
+        Assert-Equal $diff[0].Before '1ms'
+        Assert-Equal $diff[0].After '150ms'
         Assert-Equal $report.Exported 1
         Assert-Equal @(($report.Rows) | Where-Object Status -eq same).Count 12
         Assert-Equal (Read-TLPortable $outFile)['taskbar.hover'] '150ms'
@@ -281,6 +286,24 @@ Windows Registry Editor Version 5.00
         $result=Invoke-TLUndo $ctx (Get-TLUndoPlan $ctx $k @())
         Assert-Equal $result.Status restored
         Assert-Equal (Get-TLHistory $ctx).Pending 0
+    }
+    Test-Case 'Undo respects the newer receipt even when the delay is back at its initial value' {
+        $ctx=Get-TLContext -Sample
+        $first=Invoke-SamplePlan $ctx 'taskbar.hover=300ms'
+        $second=Invoke-SamplePlan $ctx 'taskbar.hover=150ms'
+        $history=@(Get-TLHistory $ctx)
+        Assert-Equal $history[0].Id $second
+        Assert-Equal $history[1].Id $first
+        Assert-Equal (Get-TLUndoPlan $ctx $first @()).Rows[0].Status newer
+        $null=Invoke-TLUndo $ctx (Get-TLUndoPlan $ctx $second @())
+        Assert-Equal $ctx.Data['taskbar.hover'] '300ms'
+        Assert-Equal @(Get-TLHistory $ctx)[1].Id $first
+        $preview=Get-TLUndoPlan $ctx $first @()
+        Assert-Equal $preview.Rows[0].Status change
+        Assert-Equal $preview.Rows[0].Before '300ms'
+        Assert-Equal $preview.Rows[0].After '150ms'
+        $null=Invoke-TLUndo $ctx $preview
+        Assert-Equal $ctx.Data['taskbar.hover'] '150ms'
     }
     Test-Case 'A newer receipt wins even if its value matches an older one' {
         $ctx=Get-TLContext -Sample
