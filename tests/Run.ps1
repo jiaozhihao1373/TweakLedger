@@ -669,3 +669,6 @@ try {
 }
 Write-Output "$script:Passed passed, $script:Failed failed"
 if ($script:Failed) { exit 1 }
+# The rejected-restore test deliberately sets LASTEXITCODE to 1.
+# Report the suite result to callers that inspect it after this script returns.
+exit 0
