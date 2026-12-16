@@ -2,7 +2,7 @@
 
 Find out what changed on a Windows 11 desktop. Keep the tweaks you like in a small text file and roll back individual settings, even if you used a different tool to make them.
 
-[简体中文](README.zh-CN.md) · [25 supported preferences](docs/settings.md) · [How to verify it](docs/validation.md)
+[Download the portable ZIP](https://github.com/jiaozhihao1373/TweakLedger/releases/latest) · [简体中文](README.zh-CN.md) · [25 supported preferences](docs/settings.md) · [How to verify it](docs/validation.md)
 
 **One PowerShell script.** No modules to install, no administrator prompt, no downloads at runtime. TweakLedger reads a fixed set of current-user preferences. It can compare an old Regedit export without importing the file.
 

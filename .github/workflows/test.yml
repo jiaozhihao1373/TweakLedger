@@ -21,9 +21,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Run offline tests in memory and a private hive
-        shell: ${{ matrix.shell }}
-        run: .\tests\Run.ps1
-      - name: Preview the sample profile
-        shell: ${{ matrix.shell }}
-        run: .\TweakLedger.ps1 -Demo -Plan .\profiles\desk.tlp
+      - name: Test and preview with Windows PowerShell
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          .\tests\Run.ps1
+          .\TweakLedger.ps1 -Demo -Plan .\profiles\desk.tlp
+      - name: Test and preview with PowerShell 7
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          .\tests\Run.ps1
+          .\TweakLedger.ps1 -Demo -Plan .\profiles\desk.tlp

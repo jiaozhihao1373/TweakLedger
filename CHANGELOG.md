@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 · Unreleased
+## 0.1.0 · 2026-12-16
 
 - Preview and customize 25 current-user Windows 11 preferences from a bilingual PowerShell menu or the command line.
 - Compare snapshots and the supported subset of Registry Editor 5.00 exports. Save a portable profile of the choices you want to keep.

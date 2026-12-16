@@ -2,7 +2,7 @@
 
 用过几个 Windows 优化工具，想知道究竟改了哪一项？微调簿可以把旧的 `.reg` 备份与当前桌面对照，找出变化，单独还原，或把想保留的设置带到另一台电脑。
 
-[English](README.md) · [25 项设置与文件格式](docs/settings.md) · [验证方法](docs/validation.md)
+[下载便携版](https://github.com/jiaozhihao1373/TweakLedger/releases/latest) · [English](README.md) · [25 项设置与文件格式](docs/settings.md) · [验证方法](docs/validation.md)
 
 **只需一个 PowerShell 脚本**。无需安装模块，无需管理员权限。脚本离线工作，关闭后没有后台进程。修改范围限于当前用户的桌面偏好。
 
