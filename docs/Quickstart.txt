@@ -1,8 +1,9 @@
 ﻿TweakLedger  ·  微调簿
 Windows 11 23H2+  /  Windows PowerShell 5.1 or PowerShell 7 (64-bit)
 
-先用演示模式。打开解压后的文件夹，在 PowerShell 运行
+双击 Demo.cmd 进入演示。也可以在解压后的文件夹里打开 PowerShell，运行
   .\TweakLedger.ps1 -Demo -Menu -Language zh
+按 F 输入“悬停”或 ExtendedUIHoverTime，查看当前值和最近三条记录。回车返回。
 试着按 2 预览，按 I 看详情，按 N 保留部分设置。
 按 A 并输入 APPLY 后才执行。演示中的修改仅留在内存，退出后消失。
 选 8 预览撤销。按 L 切换语言，按 Q 退出。
@@ -17,8 +18,9 @@ Windows 11 23H2+  /  Windows PowerShell 5.1 or PowerShell 7 (64-bit)
 部分设置需要重新打开应用或注销后登录。仅调整受支持的桌面偏好。
 脚本未签名。请先检查源码，遵循电脑现有的脚本执行策略。
 
-Try the sample first. In PowerShell, from the extracted folder, run
+Open Demo.cmd for a practice session, or run this from the extracted folder
   .\TweakLedger.ps1 -Demo -Menu -Language en
+Press F and search for hover or ExtendedUIHoverTime. Press Enter to go back.
 Press 2 for a preview, I for details and N to pick a subset.
 Press A and type APPLY to proceed. Demo changes disappear on exit.
 Choose 8 to preview undo. Press L to change language or Q to exit.

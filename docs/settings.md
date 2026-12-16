@@ -52,6 +52,12 @@ The choices below use the form `token (raw value)`. Both delays also accept a de
 | `look.menu` | [Classic submenu delay](https://learn.microsoft.com/dotnet/api/System.Windows.Forms.SystemInformation.MenuShowDelay) · 传统子菜单展开等待 | `Control Panel\Desktop\MenuShowDelay` | `20ms` (20), `100ms` (100), `200ms` (200), `400ms` (400) |
 
 
+## Lookup
+
+Use `-Find hover` or press **F** in the menu. Each query matches a literal substring of the ID, registry value name or English or Chinese title, ignoring case. A blank command-line query is rejected. A miss returns an empty array in JSON. The menu numbers matches from 1, independently of the full inventory.
+
+The console displays up to three recent receipts per match, newest first. With `-Find hover -Json`, each row includes its current value and a `History` array of matching entries. Each entry gives the receipt ID, original value, intended target and recorded state. Undo changes the state to `undone` and preserves the original direction of the edit. Treat `writing` and `undoing` as interrupted or in progress. Entries still marked `planned` are omitted. Other tools' changes have no receipt.
+
 ## Files
 
 | File | Format and use |

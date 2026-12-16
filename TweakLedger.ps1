@@ -8,6 +8,8 @@
     backup is parsed as data and never imported. Run as your normal desktop user.
     -WhatIf prevents both registry and file writes, and shows inventory instead of a menu.
 .EXAMPLE
+    .\TweakLedger.ps1 -Find ExtendedUIHoverTime
+.EXAMPLE
     .\TweakLedger.ps1 -Preset Quiet
 .EXAMPLE
     .\TweakLedger.ps1 -Set 'explorer.extensions=show','taskbar.hover=150ms' -Apply
@@ -27,6 +29,7 @@ param(
     [Parameter(ParameterSetName='Menu')][switch]$Menu,
     [Parameter(Mandatory,ParameterSetName='List')][switch]$List,
     [Parameter(Mandatory,ParameterSetName='History')][switch]$History,
+    [Parameter(Mandatory,ParameterSetName='Find')][ValidateNotNullOrEmpty()][string]$Find,
     [Parameter(Mandatory,ParameterSetName='Snapshot')][string]$Snapshot,
     [Parameter(Mandatory,ParameterSetName='Compare')][string]$Compare,
     [Parameter(ParameterSetName='Compare')][ValidateNotNullOrEmpty()][string]$Against,
@@ -45,14 +48,14 @@ param(
     [Parameter(ParameterSetName='List')][Parameter(ParameterSetName='Compare')]
     [Parameter(ParameterSetName='Plan')][Parameter(ParameterSetName='History')]
     [Parameter(ParameterSetName='Undo')][Parameter(ParameterSetName='Snapshot')]
-    [Parameter(ParameterSetName='Restore')][switch]$Json,
+    [Parameter(ParameterSetName='Find')][Parameter(ParameterSetName='Restore')][switch]$Json,
     [ValidateSet('auto','zh','en')][string]$Language='auto',
     [switch]$Demo
 )
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
-$script:TLVersion = '0.1.0'
+$script:TLVersion = '0.2.0'
 $script:TLChinese = $Language -eq 'zh' -or ($Language -eq 'auto' -and [cultureinfo]::CurrentUICulture.Name -like 'zh*')
 
 function Get-TLText([string]$Zh, [string]$En) {
@@ -76,6 +79,7 @@ function Get-TLCatalog {
         $items.Add($Id, [pscustomobject]@{
             Id=$Id; Path=$Path; Name=$Name; Kind=$Kind; Choices=$Choices
             Title=(Get-TLText $Zh $En); Note=(Get-TLText $NoteZh $NoteEn)
+            SearchTerms=@($Id,$Name,$Zh,$En)
         })
     }
 
@@ -702,12 +706,64 @@ function Show-TLBanner($Context) {
 }
 
 function Get-TLInventory($Context, [string[]]$Ids) {
-    $values = Get-TLSubset (Get-TLSnapshot $Context) $Ids
-    foreach ($id in $values.Keys) {
-        $item = $script:TLCatalog[$id]
+    $selection = Get-TLSubset $script:TLCatalog $Ids
+    foreach ($id in $selection.Keys) {
+        $item = $selection[$id]
         [pscustomobject]@{
-            Id=$id; Title=$item.Title; Current=$values[$id]; Choices=@($item.Choices.Keys)
+            Id=$id; Title=$item.Title; Current=(Get-TLState $Context $id); Choices=@($item.Choices.Keys)
             Registry="HKCU\$($item.Path)\$($item.Name)"; Kind=$item.Kind; Note=$item.Note
+        }
+    }
+}
+
+function Find-TLSetting($Context, [string]$Query) {
+    $term = $Query.Trim()
+    if (!$term) { throw 'Enter a search term / 请输入搜索词' }
+    $ids = @(foreach ($item in $script:TLCatalog.Values) {
+        foreach ($field in $item.SearchTerms) {
+            if ($field.IndexOf($term, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                $item.Id
+                break
+            }
+        }
+    })
+    # An empty ID list normally means the whole catalog. Never expand a miss.
+    if (!$ids.Count) { return }
+    $history = @{}
+    foreach ($id in $ids) { $history[$id] = [Collections.Generic.List[object]]::new() }
+    foreach ($record in (Get-TLReceipt $Context)) {
+        foreach ($entry in $record.Entries) {
+            if ($entry.State -eq 'planned' -or !$history.ContainsKey($entry.Id)) { continue }
+            $history[$entry.Id].Add([pscustomobject]@{
+                Receipt=$record.Id; Before=$entry.Before; After=$entry.After; State=$entry.State
+            })
+        }
+    }
+    foreach ($row in (Get-TLInventory $Context $ids)) {
+        $row.PSObject.Properties.Add([psnoteproperty]::new('History',$history[$row.Id].ToArray()))
+        $row
+    }
+}
+
+function Show-TLMatches([object[]]$Rows) {
+    if (!$Rows.Count) {
+        Write-Host (Get-TLText '  没有匹配项。试试“悬停”或 hover。' '  No match. Try hover or HideFileExt.')
+        return
+    }
+    $labels = @{applied='已写入'; undone='已撤销'; writing='写入待核实'; undoing='撤销待核实'}
+    $n=0
+    foreach ($row in $Rows) {
+        $n++
+        Write-Host ('  {0,2}  {1}  {2}  [{3}]' -f $n,$row.Id,$row.Title,(Format-TLValue $row.Current)) -ForegroundColor Cyan
+        Write-Host "      $($row.Registry)  [$($row.Kind)]"
+        Write-Host ('      ' + (Get-TLText '可选值  ' 'Choices  ') + ($row.Choices -join ' / '))
+        Write-Host "      $($row.Note)"
+        if (!$row.History.Count) { continue }
+        Write-Host (Get-TLText '      最近记录（原值 → 目标值）' '      Recent receipts (original -> target)') -ForegroundColor DarkGray
+        for ($i=0; $i -lt [Math]::Min(3,$row.History.Count); $i++) {
+            $eventRow=$row.History[$i]
+            $state=if ($script:TLChinese) { $labels[$eventRow.State] } else { $eventRow.State }
+            Write-Host ('      {0}  {1} → {2}  [{3}]' -f $eventRow.Receipt,$eventRow.Before,$eventRow.After,$state)
         }
     }
 }
@@ -831,6 +887,7 @@ function Show-TLResult($Context, [string]$Mode, [object[]]$Rows, $ReceiptId, [in
     Show-TLCoverage $Coverage
     switch ($Mode) {
         'List'    { Show-TLInventory $Rows }
+        'Find'    { Show-TLMatches $Rows }
         'History' { Show-TLHistory $Rows }
         'Snapshot' { }
         default   { Show-TLRow $Rows $Mode -Sample:$Context.Sample }
@@ -862,9 +919,15 @@ function Select-TLRow([object[]]$Rows, [string]$Numbers) {
     }
 }
 
-function Show-TLPicker($Context) {
-    $items = @(Get-TLInventory $Context @())
-    Show-TLInventory $items
+function Show-TLPicker($Context, [string]$Query='') {
+    if ($Query) {
+        $items = @(Find-TLSetting $Context $Query)
+        Show-TLMatches $items
+        if (!$items.Count) { return }
+    } else {
+        $items = @(Get-TLInventory $Context @())
+        Show-TLInventory $items
+    }
     $numbers = Read-TLAnswer '选择编号，可用逗号分隔，回车取消' 'Item numbers separated by commas, Enter to cancel'
     if (!$numbers) { return }
     $targets = [ordered]@{}
@@ -997,7 +1060,7 @@ function Show-TLMenu($Context) {
             Write-Host '  4  逐项定制             5  预览方案 .tlp 或 .reg'
             Write-Host '  6  保存当前快照         7  对比快照或 .reg'
             Write-Host '  8  查看记录与撤销       9  导出当前可移植配置'
-            Write-Host '  L  English              Q  退出'
+            Write-Host '  F  搜索设置和修改记录   L  English   Q  退出'
         } else {
             Write-Host '  Preview before applying. Press 6 for a baseline snapshot.'
             Write-Host ''
@@ -1008,12 +1071,19 @@ function Show-TLMenu($Context) {
             Write-Host '  4  Pick settings         5  Preview .tlp or .reg'
             Write-Host '  6  Save snapshot         7  Compare snapshot or .reg'
             Write-Host '  8  History and undo      9  Export portable preferences'
-            Write-Host '  L  中文                  Q  Quit'
+            Write-Host '  F  Find settings and history   L  中文   Q  Quit'
         }
         Write-Host ''
         $option = Read-TLAnswer '选择' 'Choose'
         try {
             switch ($option) {
+                'f' {
+                    $query=Read-TLAnswer '搜索名称、ID 或注册表值名，回车返回' 'Name, ID or registry value name, Enter to cancel'
+                    if ($query) {
+                        $custom=Show-TLPicker $Context $query
+                        if ($custom) { Show-TLReview $Context $custom }
+                    }
+                }
                 '1' { Show-TLReview $Context $script:TLPresets.Quiet }
                 '2' { Show-TLReview $Context $script:TLPresets.Work }
                 '3' { Show-TLReview $Context $script:TLPresets.Lean }
@@ -1101,6 +1171,7 @@ try {
                 $saved = Write-TLPortable $SaveProfile $delta
             }
         }
+        'Find' { $rows = @(Find-TLSetting $context $Find) }
         'History' { $rows = @(Get-TLHistory $context) }
         'Undo' {
             $preview = Get-TLUndoPlan $context $Undo $Only

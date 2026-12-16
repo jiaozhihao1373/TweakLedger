@@ -15,7 +15,9 @@ The suite uses synthetic data and a [process-private Windows application hive](h
 
 Coverage includes all 25 addresses and 57 listed choices, valid and invalid custom timings, an absent value, a wrong registry type, selective undo, a later manual edit, overlapping receipts, an interrupted write, a full disk simulation, stale previews, new-file-only exports, selecting specific differences for export or restore, menu confirmation and `-WhatIf`.
 
-Local check on 2026-12-16, Windows 11 build 26300, 64-bit shells
+Version 0.2.0 also checks bilingual search, literal matching, per-setting history after undo and the search menu's confirmation flow. The full suite passed 56 tests in each shell on Windows 11 build 26300.
+
+Earlier 0.1.0 measurements on 2026-12-16, Windows 11 build 26300, 64-bit shells
 
 | Shell | Offline tests | End-to-end comparison median | Range |
 | --- | ---: | ---: | ---: |

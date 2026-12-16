@@ -44,7 +44,7 @@ function Write-CheckedZip([string]$Target, [string[]]$Paths) {
 }
 
 $portable=@(
-    'TweakLedger.ps1','Start.cmd','LICENSE','docs/Quickstart.txt',
+    'TweakLedger.ps1','Start.cmd','Demo.cmd','LICENSE','docs/Quickstart.txt',
     'profiles/desk.tlp','profiles/before.tls'
 )
 $source=$portable+@(

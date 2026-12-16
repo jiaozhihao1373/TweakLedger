@@ -463,6 +463,68 @@ function Invoke-HiveChecks {
 }
 
 function Invoke-CommandChecks {
+    Test-Case 'Find matches either language, a partial ID or a registry value regardless of UI language' {
+        foreach ($term in '悬停','thumbnail hover',' Taskbar.HOV ','extendeduihovertime') {
+            $out=& $script:EntryPoint -Demo -Find $term -Language en -Json | ConvertFrom-Json
+            Assert-Equal $out.Mode Find
+            Assert-Equal $out.Rows.Count 1
+            Assert-Equal $out.Rows[0].Id 'taskbar.hover'
+            Assert-Equal $out.Rows[0].Current '150ms'
+            Assert-Equal $out.Rows[0].History.Count 0
+        }
+        $out=& $script:EntryPoint -Demo -Find 'Thumbnail hover' -Language zh -Json | ConvertFrom-Json
+        Assert-Equal $out.Rows[0].Title '缩略图悬停等待'
+    }
+    Test-Case 'Empty or unmatched searches never select the full catalog' {
+        $ctx=Get-TLContext -Sample
+        Assert-Fails { Find-TLSetting $ctx '  ' }
+        foreach ($term in '*','[','.*','NotASetting') {
+            $out=& $script:EntryPoint -Demo -Find $term -Json | ConvertFrom-Json
+            Assert-Equal $out.Rows.Count 0
+        }
+    }
+    Test-Case 'Find keeps the live value separate from historical targets across undo' {
+        $ctx=Get-TLContext -Sample
+        $first=Invoke-SamplePlan $ctx 'taskbar.hover=300ms,taskbar.align=left'
+        $null=Invoke-SamplePlan $ctx 'look.menu=100ms'
+        $second=Invoke-SamplePlan $ctx 'taskbar.hover=500ms'
+        $null=Invoke-TLUndo $ctx (Get-TLUndoPlan $ctx $second @())
+        $ctx.Data['taskbar.hover']='240ms'
+        $row=Find-TLSetting $ctx 'ExtendedUIHoverTime'
+        Assert-Equal $row.Current '240ms'
+        Assert-Equal $row.History.Count 2
+        Assert-Equal $row.History[0].Receipt $second
+        Assert-Equal $row.History[0].State undone
+        Assert-Equal $row.History[0].Before '300ms'
+        Assert-Equal $row.History[0].After '500ms'
+        Assert-Equal $row.History[1].Receipt $first
+        Assert-Equal $row.History[1].State applied
+        $other=Find-TLSetting $ctx 'taskbar.align'
+        Assert-Equal $other.History.Count 1
+        Assert-Equal $other.History[0].After left
+        Assert-Equal $ctx.Receipts.Count 3
+    }
+    Test-Case 'Search results use their displayed numbers and the existing confirmation step' {
+        $ctx=Get-TLContext -Sample
+        $script:TestAnswers=[Collections.Generic.Queue[string]]::new()
+        foreach ($ans in 'f','hover','1','340ms','a','APPLY','f','hover','','q') { $script:TestAnswers.Enqueue($ans) }
+        function Read-TLAnswer { if ($script:TestAnswers.Count) { return $script:TestAnswers.Dequeue() }; return 'q' }
+        Show-TLMenu $ctx 6>$null
+        Assert-Equal $ctx.Data['taskbar.hover'] '340ms'
+        Assert-Equal (Get-TLHistory $ctx).Total 1
+        Assert-Equal $script:TestAnswers.Count 0
+    }
+    Test-Case 'Search cancellation, protected entries and incorrect confirmation leave no receipt' {
+        $ctx=Get-TLContext -Sample
+        $old=Get-Fingerprint $ctx
+        $script:TestAnswers=[Collections.Generic.Queue[string]]::new()
+        foreach ($ans in 'f','','f','*','f','taskbar.search','1','f','hover','1','300ms','a','no','q') { $script:TestAnswers.Enqueue($ans) }
+        function Read-TLAnswer { if ($script:TestAnswers.Count) { return $script:TestAnswers.Dequeue() }; return 'q' }
+        Show-TLMenu $ctx 6>$null
+        Assert-Equal $script:TestAnswers.Count 0
+        Assert-Equal $ctx.Receipts.Count 0
+        Assert-Equal (Get-Fingerprint $ctx) $old
+    }
     Test-Case 'Command line JSON reports the full, localized inventory' {
         $out = & $script:EntryPoint -Language zh -Demo -List -Json | ConvertFrom-Json
         Assert-Equal $out.Mode List
