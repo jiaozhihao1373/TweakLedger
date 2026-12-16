@@ -1,0 +1,9 @@
+[TweakLedger profile 1]
+# Keep Explorer useful, take a few distractions off the taskbar.
+explorer.extensions=show
+explorer.home=pc
+explorer.compact=on
+taskbar.view=hide
+taskbar.hover=150ms
+quiet.welcome=off
+quiet.setup=off

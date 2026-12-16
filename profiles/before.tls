@@ -1,0 +1,15 @@
+[TweakLedger snapshot 1]
+# Synthetic baseline for -Demo -Compare. This is a text file, not a registry export.
+explorer.extensions=hide
+explorer.hidden=unset
+explorer.home=home
+explorer.checks=unset
+explorer.thumbnails=unset
+taskbar.align=center
+taskbar.view=unset
+taskbar.badges=unset
+taskbar.group=unset
+taskbar.hover=1ms
+taskbar.endtask=unset
+quiet.start=on
+quiet.sync=off

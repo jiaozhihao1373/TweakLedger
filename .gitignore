@@ -1,0 +1,19 @@
+/dist/
+/out/
+*.log
+*.user
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+# Local snapshots, plans, downloaded fixtures and history stay out of Git.
+*.reg
+*.hiv*
+*.tlp
+*.tls
+*.zip
+*.json
+!profiles/before.tls
+!profiles/desk.tlp

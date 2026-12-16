@@ -1,0 +1,35 @@
+﻿TweakLedger  ·  微调簿
+Windows 11 23H2+  /  Windows PowerShell 5.1 or PowerShell 7 (64-bit)
+
+先用演示模式。打开解压后的文件夹，在 PowerShell 运行
+  .\TweakLedger.ps1 -Demo -Menu -Language zh
+试着按 2 预览，按 I 看详情，按 N 保留部分设置。
+按 A 并输入 APPLY 后才执行。演示中的修改仅留在内存，退出后消失。
+选 8 预览撤销。按 L 切换语言，按 Q 退出。
+
+在本机使用时，双击 Start.cmd，或在 PowerShell 运行
+  .\TweakLedger.ps1 -Menu -Language zh
+先按 6 保存快照。5 从 .tlp 方案或 .reg 文件读取目标值。
+7 比较旧快照或 .reg 和本机值。按 N 选择差异，S 导出当前值，R 预览恢复旧值。
+8 查看操作记录，预览恢复一项或一批。若手动改过，脚本会保留不同的值。
+9 保存当前可迁移设置。文件导出不会覆盖同名文件。
+记录位于 %LOCALAPPDATA%\TweakLedger\history，请保留在原账号和电脑上。
+部分设置需要重新打开应用或注销后登录。仅调整受支持的桌面偏好。
+脚本未签名。请先检查源码，遵循电脑现有的脚本执行策略。
+
+Try the sample first. In PowerShell, from the extracted folder, run
+  .\TweakLedger.ps1 -Demo -Menu -Language en
+Press 2 for a preview, I for details and N to pick a subset.
+Press A and type APPLY to proceed. Demo changes disappear on exit.
+Choose 8 to preview undo. Press L to change language or Q to exit.
+
+To work on your own desktop, open Start.cmd or run
+  .\TweakLedger.ps1 -Menu -Language en
+Use 6 to save a baseline. Use 5 to preview a .tlp profile or .reg file.
+Use 7 to compare a snapshot or registry export with your current values.
+Press N to pick differences, S to save current choices or R to preview a restore.
+Choose 8 to review receipts and undo individual entries or a whole batch.
+Diverging manual edits are preserved. Choose 9 to export portable settings.
+Exports need a new file. Keep %LOCALAPPDATA%\TweakLedger\history on this PC.
+Some settings require reopening apps or signing in again.
+Review the unsigned script first. Respect your device's execution policy.

@@ -1,0 +1,29 @@
+name: PowerShell checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Windows / ${{ matrix.shell }}
+    runs-on: windows-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run offline tests in memory and a private hive
+        shell: ${{ matrix.shell }}
+        run: .\tests\Run.ps1
+      - name: Preview the sample profile
+        shell: ${{ matrix.shell }}
+        run: .\TweakLedger.ps1 -Demo -Plan .\profiles\desk.tlp
